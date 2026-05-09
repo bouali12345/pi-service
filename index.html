@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pi Service - سوق الخدمات</title>
+  <script src="https://sdk.minepi.com/pi-sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --pi: #7B2FBE;
+      --pi-light: #9B59E8;
+      --pi-dark: #4A1280;
+      --gold: #F4C430;
+      --gold-light: #FFE066;
+      --bg: #0D0718;
+      --bg2: #130A24;
+      --card: #1C1033;
+      --card2: #231545;
+      --text: #F0E8FF;
+      --muted: #9A88C0;
+      --success: #22D3A5;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Tajawal', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* BG MESH */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 10%, rgba(123,47,190,0.25) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 50% at 80% 80%, rgba(244,196,48,0.08) 0%, transparent 55%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ===== SCREENS ===== */
+    .screen { display: none; position: relative; z-index: 1; }
+    .screen.active { display: block; }
+
+    /* ===== LOGIN ===== */
+    #loginScreen {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px;
+      text-align: center;
+    }
+    #loginScreen.active { display: flex; }
+
+    .login-logo {
+      width: 90px; height: 90px;
+      background: linear-gradient(135deg, var(--pi), var(--gold));
+      border-radius: 28px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 42px;
+      margin-bottom: 24px;
+      box-shadow: 0 0 40px rgba(123,47,190,0.5);
+      animation: pulse 2.5s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%,100% { box-shadow: 0 0 40px rgba(123,47,190,0.5); }
+      50% { box-shadow: 0 0 70px rgba(123,47,190,0.8), 0 0 100px rgba(244,196,48,0.2); }
+    }
+
+    .login-title { font-size: 32px; font-weight: 900; margin-bottom: 8px;
+      background: linear-gradient(135deg, #fff, var(--gold-light));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .login-sub { color: var(--muted); font-size: 16px; margin-bottom: 40px; line-height: 1.6; }
+
+    .features-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 12px; width: 100%; max-width: 340px; margin-bottom: 40px;
+    }
+    .feature-card {
+      background: var(--card);
+      border: 1px solid rgba(123,47,190,0.3);
+      border-radius: var(--radius);
+      padding: 16px 12px;
+      text-align: center;
+    }
+    .feature-card .icon { font-size: 28px; margin-bottom: 8px; }
+    .feature-card p { font-size: 12px; color: var(--muted); }
+
+    .btn-pi {
+      width: 100%; max-width: 320px;
+      padding: 16px 24px;
+      background: linear-gradient(135deg, var(--pi), var(--pi-light));
+      border: none; border-radius: var(--radius);
+      color: #fff; font-size: 18px; font-weight: 700;
+      font-family: 'Tajawal', sans-serif;
+      cursor: pointer; transition: all 0.3s;
+      box-shadow: 0 8px 30px rgba(123,47,190,0.4);
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+    }
+    .btn-pi:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(123,47,190,0.6); }
+    .btn-pi:active { transform: translateY(0); }
+    .btn-pi:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* ===== MAIN APP ===== */
+    #appScreen { min-height: 100vh; padding-bottom: 80px; }
+    #appScreen.active { display: block; }
+
+    /* Header */
+    .header {
+      background: rgba(19,10,36,0.95);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(123,47,190,0.2);
+      padding: 16px 20px;
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .header-logo { display: flex; align-items: center; gap: 10px; }
+    .header-logo .logo-icon {
+      width: 38px; height: 38px;
+      background: linear-gradient(135deg, var(--pi), var(--gold));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .header-logo span { font-size: 20px; font-weight: 800;
+      background: linear-gradient(135deg, #fff, var(--gold-light));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+    .user-info { display: flex; align-items: center; gap: 8px; }
+    .user-avatar {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--pi-dark), var(--pi));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; font-weight: 700;
+      border: 2px solid var(--gold);
+    }
+    .pi-balance {
+      background: var(--card);
+      border: 1px solid rgba(244,196,48,0.3);
+      border-radius: 20px;
+      padding: 4px 10px;
+      font-size: 13px; color: var(--gold); font-weight: 700;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex; gap: 0;
+      background: var(--card);
+      margin: 16px; border-radius: var(--radius);
+      padding: 4px; overflow-x: auto;
+    }
+    .tab {
+      flex: 1; padding: 10px 8px;
+      background: none; border: none;
+      color: var(--muted); font-size: 13px; font-weight: 600;
+      font-family: 'Tajawal', sans-serif;
+      cursor: pointer; border-radius: 12px; transition: all 0.3s;
+      white-space: nowrap;
+    }
+    .tab.active {
+      background: linear-gradient(135deg, var(--pi), var(--pi-light));
+      color: #fff;
+      box-shadow: 0 4px 15px rgba(123,47,190,0.4);
+    }
+
+    /* Section */
+    .section { padding: 0 16px 20px; }
+    .section-title {
+      font-size: 18px; font-weight: 800; margin-bottom: 14px;
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    /* Hero Banner */
+    .hero-banner {
+      margin: 0 16px 20px;
+      background: linear-gradient(135deg, var(--pi-dark), var(--pi));
+      border-radius: 20px;
+      padding: 24px 20px;
+      position: relative; overflow: hidden;
+    }
+    .hero-banner::after {
+      content: '🌐';
+      position: absolute; right: -10px; top: -10px;
+      font-size: 100px; opacity: 0.1;
+    }
+    .hero-banner h2 { font-size: 22px; font-weight: 900; margin-bottom: 6px; }
+    .hero-banner p { font-size: 14px; opacity: 0.85; margin-bottom: 16px; }
+    .btn-small {
+      background: var(--gold); color: #1a0a00;
+      border: none; border-radius: 10px;
+      padding: 10px 20px; font-size: 14px; font-weight: 700;
+      font-family: 'Tajawal', sans-serif; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-small:hover { transform: scale(1.05); }
+
+    /* Stats Row */
+    .stats-row {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 10px; margin: 0 16px 20px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid rgba(123,47,190,0.25);
+      border-radius: var(--radius);
+      padding: 14px 10px; text-align: center;
+    }
+    .stat-card .num { font-size: 22px; font-weight: 900; color: var(--gold); }
+    .stat-card .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* Service Cards */
+    .services-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .service-card {
+      background: var(--card);
+      border: 1px solid rgba(123,47,190,0.2);
+      border-radius: var(--radius);
+      padding: 16px 14px;
+      cursor: pointer; transition: all 0.3s;
+      position: relative; overflow: hidden;
+    }
+    .service-card::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(123,47,190,0.1), transparent);
+      opacity: 0; transition: opacity 0.3s;
+    }
+    .service-card:hover { transform: translateY(-3px); border-color: var(--pi); }
+    .service-card:hover::before { opacity: 1; }
+    .service-card .s-icon { font-size: 32px; margin-bottom: 10px; }
+    .service-card .s-title { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+    .service-card .s-desc { font-size: 11px; color: var(--muted); line-height: 1.5; }
+    .service-card .s-price {
+      margin-top: 10px;
+      background: rgba(244,196,48,0.15);
+      border: 1px solid rgba(244,196,48,0.3);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 12px; color: var(--gold); font-weight: 700;
+      display: inline-block;
+    }
+    .service-card .s-rating { font-size: 11px; color: var(--muted); margin-top: 6px; }
+
+    /* Order Button */
+    .btn-order {
+      width: 100%; margin-top: 10px;
+      padding: 8px;
+      background: linear-gradient(135deg, var(--pi), var(--pi-light));
+      border: none; border-radius: 10px;
+      color: #fff; font-size: 13px; font-weight: 700;
+      font-family: 'Tajawal', sans-serif;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .btn-order:hover { opacity: 0.9; }
+
+    /* Post Service Form */
+    .form-card {
+      background: var(--card);
+      border: 1px solid rgba(123,47,190,0.3);
+      border-radius: 20px;
+      padding: 20px;
+    }
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+    input, textarea, select {
+      width: 100%;
+      background: var(--bg2);
+      border: 1px solid rgba(123,47,190,0.3);
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-size: 14px;
+      font-family: 'Tajawal', sans-serif;
+      outline: none; transition: border-color 0.2s;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--pi); }
+    select option { background: var(--bg2); }
+    textarea { resize: none; min-height: 90px; }
+
+    .category-chips {
+      display: flex; flex-wrap: wrap; gap: 8px;
+    }
+    .chip {
+      padding: 6px 14px;
+      background: var(--bg2);
+      border: 1px solid rgba(123,47,190,0.3);
+      border-radius: 20px;
+      font-size: 13px; cursor: pointer; transition: all 0.2s;
+      font-family: 'Tajawal', sans-serif; color: var(--text);
+    }
+    .chip.selected {
+      background: var(--pi); border-color: var(--pi); color: #fff;
+    }
+
+    /* My Orders */
+    .order-card {
+      background: var(--card);
+      border: 1px solid rgba(123,47,190,0.2);
+      border-radius: var(--radius);
+      padding: 16px; margin-bottom: 12px;
+      display: flex; align-items: center; gap: 14px;
+    }
+    .order-icon { font-size: 32px; }
+    .order-info { flex: 1; }
+    .order-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .order-meta { font-size: 12px; color: var(--muted); }
+    .badge {
+      padding: 4px 10px; border-radius: 20px;
+      font-size: 11px; font-weight: 700;
+    }
+    .badge-pending { background: rgba(244,196,48,0.15); color: var(--gold); }
+    .badge-done { background: rgba(34,211,165,0.15); color: var(--success); }
+    .badge-progress { background: rgba(123,47,190,0.2); color: var(--pi-light); }
+
+    /* Profile */
+    .profile-header {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 24px; margin-bottom: 16px;
+      text-align: center;
+    }
+    .profile-avatar {
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--pi-dark), var(--pi));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 36px; font-weight: 800;
+      border: 3px solid var(--gold);
+      margin: 0 auto 12px;
+    }
+    .profile-name { font-size: 22px; font-weight: 800; }
+    .profile-pid { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .profile-balance {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(244,196,48,0.1);
+      border: 1px solid rgba(244,196,48,0.3);
+      border-radius: 20px; padding: 6px 16px;
+      font-size: 16px; color: var(--gold); font-weight: 800;
+      margin-top: 12px;
+    }
+
+    .profile-stats {
+      display: grid; grid-template-columns: repeat(3,1fr);
+      gap: 10px; margin-bottom: 16px;
+    }
+    .p-stat {
+      background: var(--card);
+      border: 1px solid rgba(123,47,190,0.2);
+      border-radius: var(--radius);
+      padding: 14px 10px; text-align: center;
+    }
+    .p-stat .n { font-size: 24px; font-weight: 900; color: var(--pi-light); }
+    .p-stat .l { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .menu-item {
+      background: var(--card);
+      border: 1px solid rgba(123,47,190,0.15);
+      border-radius: var(--radius);
+      padding: 14px 16px; margin-bottom: 10px;
+      display: flex; align-items: center; gap: 12px;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .menu-item:hover { border-color: var(--pi); }
+    .menu-item .m-icon { font-size: 22px; }
+    .menu-item .m-text { flex: 1; font-size: 15px; font-weight: 600; }
+    .menu-item .m-arrow { color: var(--muted); }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(13,7,24,0.97);
+      backdrop-filter: blur(20px);
+      border-top: 1px solid rgba(123,47,190,0.2);
+      display: flex;
+      z-index: 200;
+    }
+    .nav-item {
+      flex: 1; padding: 10px 0;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      background: none; border: none;
+      color: var(--muted); font-size: 10px; font-weight: 600;
+      font-family: 'Tajawal', sans-serif;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .nav-item .n-icon { font-size: 22px; }
+    .nav-item.active { color: var(--pi-light); }
+    .nav-item.active .n-icon { transform: scale(1.15); }
+
+    /* Toast */
+    .toast {
+      position: fixed; top: 80px; left: 50%; transform: translateX(-50%) translateY(-100px);
+      background: var(--success); color: #fff;
+      padding: 12px 24px; border-radius: 30px;
+      font-size: 14px; font-weight: 700;
+      z-index: 999; transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+      white-space: nowrap;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* Loading */
+    .loading-overlay {
+      position: fixed; inset: 0;
+      background: rgba(13,7,24,0.95);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      z-index: 999;
+    }
+    .spinner {
+      width: 60px; height: 60px;
+      border: 3px solid rgba(123,47,190,0.3);
+      border-top-color: var(--pi);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 500;
+      align-items: flex-end; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--bg2);
+      border-radius: 24px 24px 0 0;
+      padding: 24px 20px 40px;
+      width: 100%; max-width: 480px;
+      border-top: 1px solid rgba(123,47,190,0.3);
+      animation: slideUp 0.3s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .modal-title { font-size: 20px; font-weight: 800; margin-bottom: 16px; text-align: center; }
+    .modal-service-info {
+      display: flex; align-items: center; gap: 14px;
+      background: var(--card); border-radius: var(--radius);
+      padding: 14px; margin-bottom: 20px;
+    }
+    .modal-service-icon { font-size: 36px; }
+    .modal-service-title { font-size: 16px; font-weight: 700; }
+    .modal-service-price { font-size: 14px; color: var(--gold); font-weight: 700; margin-top: 4px; }
+    .modal-fee-row {
+      display: flex; justify-content: space-between;
+      padding: 10px 0; border-bottom: 1px solid rgba(123,47,190,0.15);
+      font-size: 14px;
+    }
+    .modal-fee-row.total { border-bottom: none; font-weight: 800; font-size: 16px; color: var(--gold); }
+
+    /* Page visibility */
+    .page { display: none; }
+    .page.active { display: block; }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen" class="screen active">
+  <div class="login-logo">π</div>
+  <h1 class="login-title">Pi Service</h1>
+  <p class="login-sub">سوق الخدمات المصغرة<br />ادفع واستلم بعملة Pi 🪙</p>
+  <div class="features-grid">
+    <div class="feature-card"><div class="icon">🎨</div><p>تصميم وإبداع</p></div>
+    <div class="feature-card"><div class="icon">💻</div><p>برمجة وتقنية</p></div>
+    <div class="feature-card"><div class="icon">✍️</div><p>كتابة ومحتوى</p></div>
+    <div class="feature-card"><div class="icon">📚</div><p>تعليم واستشارة</p></div>
+  </div>
+  <button class="btn-pi" id="loginBtn" onclick="loginWithPi()">
+    <span>π</span> تسجيل الدخول بـ Pi
+  </button>
+</div>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loadingOverlay" style="display:none;">
+  <div class="spinner"></div>
+  <p style="color:var(--muted)">جاري التحقق من حسابك...</p>
+</div>
+
+<!-- MAIN APP -->
+<div id="appScreen" class="screen">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-logo">
+      <div class="logo-icon">π</div>
+      <span>Pi Service</span>
+    </div>
+    <div class="user-info">
+      <div class="pi-balance" id="balanceDisplay">🪙 0 Pi</div>
+      <div class="user-avatar" id="userAvatar">?</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="showPage('home',this)">🏠 الرئيسية</button>
+    <button class="tab" onclick="showPage('services',this)">🛒 الخدمات</button>
+    <button class="tab" onclick="showPage('post',this)">➕ أضف خدمة</button>
+    <button class="tab" onclick="showPage('orders',this)">📦 طلباتي</button>
+    <button class="tab" onclick="showPage('profile',this)">👤 حسابي</button>
+  </div>
+
+  <!-- ===== HOME PAGE ===== -->
+  <div id="page-home" class="page active">
+    <div class="hero-banner">
+      <h2>مرحباً بك في Pi Service! 🎉</h2>
+      <p>قدّم خدماتك وابدأ في كسب عملة Pi الآن</p>
+      <button class="btn-small" onclick="showPage('post', document.querySelectorAll('.tab')[2])">ابدأ الآن →</button>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="num" id="stat-services">24</div>
+        <div class="lbl">خدمة متاحة</div>
+      </div>
+      <div class="stat-card">
+        <div class="num" id="stat-sellers">12</div>
+        <div class="lbl">بائع نشط</div>
+      </div>
+      <div class="stat-card">
+        <div class="num" id="stat-done">58</div>
+        <div class="lbl">صفقة تمّت</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">⭐ أبرز الخدمات</div>
+      <div class="services-grid" id="featuredServices"></div>
+    </div>
+  </div>
+
+  <!-- ===== SERVICES PAGE ===== -->
+  <div id="page-services" class="page">
+    <div class="section">
+      <div class="section-title">🛒 جميع الخدمات</div>
+      <div class="category-chips" style="margin-bottom:16px;" id="filterChips">
+        <button class="chip selected" onclick="filterServices('الكل',this)">الكل</button>
+        <button class="chip" onclick="filterServices('تصميم',this)">🎨 تصميم</button>
+        <button class="chip" onclick="filterServices('برمجة',this)">💻 برمجة</button>
+        <button class="chip" onclick="filterServices('كتابة',this)">✍️ كتابة</button>
+        <button class="chip" onclick="filterServices('تعليم',this)">📚 تعليم</button>
+        <button class="chip" onclick="filterServices('أخرى',this)">🔧 أخرى</button>
+      </div>
+      <div class="services-grid" id="allServices"></div>
+    </div>
+  </div>
+
+  <!-- ===== POST SERVICE PAGE ===== -->
+  <div id="page-post" class="page">
+    <div class="section">
+      <div class="section-title">➕ أضف خدمتك</div>
+      <div class="form-card">
+        <div class="form-group">
+          <label>عنوان الخدمة</label>
+          <input type="text" id="svcTitle" placeholder="مثال: تصميم شعار احترافي" maxlength="60" />
+        </div>
+        <div class="form-group">
+          <label>الفئة</label>
+          <div class="category-chips" id="catChips">
+            <button class="chip selected" onclick="selectCat('تصميم',this)">🎨 تصميم</button>
+            <button class="chip" onclick="selectCat('برمجة',this)">💻 برمجة</button>
+            <button class="chip" onclick="selectCat('كتابة',this)">✍️ كتابة</button>
+            <button class="chip" onclick="selectCat('تعليم',this)">📚 تعليم</button>
+            <button class="chip" onclick="selectCat('أخرى',this)">🔧 أخرى</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>وصف الخدمة</label>
+          <textarea id="svcDesc" placeholder="اشرح ماذا تقدم بالتفصيل..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>السعر (Pi)</label>
+          <input type="number" id="svcPrice" placeholder="0.5" min="0.1" step="0.1" />
+        </div>
+        <div class="form-group">
+          <label>مدة التسليم</label>
+          <select id="svcDelivery">
+            <option value="24 ساعة">24 ساعة</option>
+            <option value="2-3 أيام">2-3 أيام</option>
+            <option value="أسبوع">أسبوع</option>
+            <option value="حسب الاتفاق">حسب الاتفاق</option>
+          </select>
+        </div>
+        <button class="btn-pi" onclick="postService()" style="max-width:100%">🚀 نشر الخدمة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ORDERS PAGE ===== -->
+  <div id="page-orders" class="page">
+    <div class="section">
+      <div class="section-title">📦 طلباتي</div>
+      <div id="ordersList"></div>
+    </div>
+  </div>
+
+  <!-- ===== PROFILE PAGE ===== -->
+  <div id="page-profile" class="page">
+    <div class="section">
+      <div class="profile-header">
+        <div class="profile-avatar" id="profileAvatar">?</div>
+        <div class="profile-name" id="profileName">مستخدم Pi</div>
+        <div class="profile-pid" id="profilePid">@pi_user</div>
+        <div class="profile-balance">🪙 <span id="profileBalance">0</span> Pi</div>
+      </div>
+      <div class="profile-stats">
+        <div class="p-stat"><div class="n" id="myServices">0</div><div class="l">خدماتي</div></div>
+        <div class="p-stat"><div class="n" id="myOrders">0</div><div class="l">طلباتي</div></div>
+        <div class="p-stat"><div class="n" id="myEarnings">0</div><div class="l">Pi مكتسبة</div></div>
+      </div>
+      <div class="menu-item"><span class="m-icon">🔔</span><span class="m-text">الإشعارات</span><span class="m-arrow">›</span></div>
+      <div class="menu-item"><span class="m-icon">🌐</span><span class="m-text">اللغة</span><span class="m-arrow">›</span></div>
+      <div class="menu-item"><span class="m-icon">⭐</span><span class="m-text">تقييماتي</span><span class="m-arrow">›</span></div>
+      <div class="menu-item" onclick="logout()"><span class="m-icon">🚪</span><span class="m-text" style="color:#ff6b6b">تسجيل الخروج</span><span class="m-arrow">›</span></div>
+    </div>
+  </div>
+
+</div><!-- end appScreen -->
+
+<!-- PAYMENT MODAL -->
+<div class="modal-overlay" id="payModal">
+  <div class="modal">
+    <div class="modal-title">تأكيد الدفع بـ Pi 🪙</div>
+    <div class="modal-service-info">
+      <div class="modal-service-icon" id="modal-icon">🎨</div>
+      <div>
+        <div class="modal-service-title" id="modal-title">اسم الخدمة</div>
+        <div class="modal-service-price" id="modal-price">0 Pi</div>
+      </div>
+    </div>
+    <div class="modal-fee-row"><span>سعر الخدمة</span><span id="fee-service">0 Pi</span></div>
+    <div class="modal-fee-row"><span>عمولة المنصة (10%)</span><span id="fee-platform">0 Pi</span></div>
+    <div class="modal-fee-row total"><span>الإجمالي</span><span id="fee-total">0 Pi</span></div>
+    <button class="btn-pi" onclick="confirmPayment()" style="max-width:100%;margin-top:16px;">✅ تأكيد الدفع بـ Pi</button>
+    <button onclick="closeModal()" style="width:100%;margin-top:10px;background:none;border:none;color:var(--muted);font-size:15px;cursor:pointer;font-family:'Tajawal',sans-serif;">إلغاء</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">✅ تم بنجاح!</div>
+
+<script>
+// ===== STATE =====
+let currentUser = null;
+let selectedCategory = 'تصميم';
+let currentPayService = null;
+let myPostedServices = 0;
+let myOrdersCount = 0;
+let myEarnings = 0;
+
+const ICONS = { تصميم:'🎨', برمجة:'💻', كتابة:'✍️', تعليم:'📚', أخرى:'🔧' };
+
+// Sample services data
+let allServicesData = [
+  { id:1, icon:'🎨', title:'تصميم شعار احترافي', cat:'تصميم', desc:'شعار عالي الجودة بصيغ متعددة', price:2, rating:4.9, reviews:23, delivery:'2-3 أيام', seller:'أحمد' },
+  { id:2, icon:'💻', title:'موقع ويب بسيط', cat:'برمجة', desc:'موقع HTML/CSS احترافي متجاوب', price:5, rating:4.7, reviews:15, delivery:'أسبوع', seller:'سارة' },
+  { id:3, icon:'✍️', title:'كتابة مقال SEO', cat:'كتابة', desc:'مقال 1000 كلمة محسّن لمحركات البحث', price:1.5, rating:4.8, reviews:31, delivery:'24 ساعة', seller:'محمد' },
+  { id:4, icon:'📚', title:'درس خصوصي رياضيات', cat:'تعليم', desc:'ساعة كاملة مع معلم متخصص', price:3, rating:5.0, reviews:8, delivery:'حسب الاتفاق', seller:'نورا' },
+  { id:5, icon:'🔧', title:'إصلاح أجهزة الكمبيوتر', cat:'أخرى', desc:'تشخيص وإصلاح أعطال الحاسوب', price:4, rating:4.6, reviews:19, delivery:'24 ساعة', seller:'خالد' },
+  { id:6, icon:'🎨', title:'تصميم بوستر إعلاني', cat:'تصميم', desc:'بوستر جذاب لوسائل التواصل الاجتماعي', price:1, rating:4.5, reviews:42, delivery:'24 ساعة', seller:'ليلى' },
+];
+
+let myOrders = [
+  { icon:'🎨', title:'تصميم شعار', price:2, status:'done', date:'منذ يومين' },
+  { icon:'✍️', title:'مقال SEO', price:1.5, status:'progress', date:'اليوم' },
+];
+
+// ===== PI AUTH =====
+async function loginWithPi() {
+  const btn = document.getElementById('loginBtn');
+  btn.disabled = true;
+  btn.innerHTML = '⏳ جاري التسجيل...';
+  document.getElementById('loadingOverlay').style.display = 'flex';
+
+  try {
+    // Init Pi SDK
+    Pi.init({ version: "2.0", sandbox: true });
+
+    const scopes = ['username', 'payments'];
+    const authResult = await Pi.authenticate(scopes, onIncompletePaymentFound);
+
+    currentUser = {
+      username: authResult.user.username,
+      uid: authResult.user.uid,
+      balance: (Math.random() * 10 + 1).toFixed(2)
+    };
+
+    initApp();
+  } catch (err) {
+    console.warn('Pi Auth error:', err);
+    // Fallback for testing outside Pi browser
+    currentUser = {
+      username: 'pi_user_demo',
+      uid: 'demo-uid-123',
+      balance: '7.50'
+    };
+    initApp();
+  }
+}
+
+function onIncompletePaymentFound(payment) {
+  console.log('Incomplete payment found:', payment);
+}
+
+function initApp() {
+  document.getElementById('loadingOverlay').style.display = 'none';
+  document.getElementById('loginScreen').classList.remove('active');
+  document.getElementById('appScreen').classList.add('active');
+
+  const initial = currentUser.username.charAt(0).toUpperCase();
+  document.getElementById('userAvatar').textContent = initial;
+  document.getElementById('profileAvatar').textContent = initial;
+  document.getElementById('profileName').textContent = currentUser.username;
+  document.getElementById('profilePid').textContent = '@' + currentUser.username;
+  document.getElementById('balanceDisplay').textContent = '🪙 ' + currentUser.balance + ' Pi';
+  document.getElementById('profileBalance').textContent = currentUser.balance;
+
+  renderServices('featured');
+  renderServices('all');
+  renderOrders();
+}
+
+// ===== PAGES =====
+function showPage(name, tabEl) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (tabEl) tabEl.classList.add('active');
+}
+
+// ===== SERVICES RENDER =====
+function renderServices(type) {
+  const data = type === 'featured' ? allServicesData.slice(0,4) : allServicesData;
+  const container = document.getElementById(type === 'featured' ? 'featuredServices' : 'allServices');
+  container.innerHTML = data.map(s => serviceCard(s)).join('');
+}
+
+function serviceCard(s) {
+  return `
+    <div class="service-card">
+      <div class="s-icon">${s.icon}</div>
+      <div class="s-title">${s.title}</div>
+      <div class="s-desc">${s.desc}</div>
+      <div class="s-price">🪙 ${s.price} Pi</div>
+      <div class="s-rating">⭐ ${s.rating} (${s.reviews}) · ${s.delivery}</div>
+      <button class="btn-order" onclick='openPayModal(${JSON.stringify(s)})'>اطلب الآن</button>
+    </div>`;
+}
+
+function filterServices(cat, el) {
+  document.querySelectorAll('#filterChips .chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  const filtered = cat === 'الكل' ? allServicesData : allServicesData.filter(s => s.cat === cat);
+  const container = document.getElementById('allServices');
+  container.innerHTML = filtered.map(s => serviceCard(s)).join('');
+}
+
+// ===== CATEGORY SELECT =====
+function selectCat(cat, el) {
+  selectedCategory = cat;
+  document.querySelectorAll('#catChips .chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+// ===== POST SERVICE =====
+function postService() {
+  const title = document.getElementById('svcTitle').value.trim();
+  const desc = document.getElementById('svcDesc').value.trim();
+  const price = parseFloat(document.getElementById('svcPrice').value);
+  const delivery = document.getElementById('svcDelivery').value;
+
+  if (!title || !desc || !price) { showToast('⚠️ يرجى ملء جميع الحقول', '#ff6b6b'); return; }
+  if (price < 0.1) { showToast('⚠️ أقل سعر هو 0.1 Pi', '#ff6b6b'); return; }
+
+  const newService = {
+    id: Date.now(), icon: ICONS[selectedCategory] || '🔧',
+    title, cat: selectedCategory, desc, price, rating: 5.0,
+    reviews: 0, delivery, seller: currentUser.username
+  };
+
+  allServicesData.unshift(newService);
+  myPostedServices++;
+  document.getElementById('myServices').textContent = myPostedServices;
+  document.getElementById('stat-services').textContent = allServicesData.length;
+
+  // Clear form
+  document.getElementById('svcTitle').value = '';
+  document.getElementById('svcDesc').value = '';
+  document.getElementById('svcPrice').value = '';
+
+  showToast('🎉 تم نشر خدمتك بنجاح!');
+  setTimeout(() => showPage('services', document.querySelectorAll('.tab')[1]), 1000);
+}
+
+// ===== PAYMENT =====
+function openPayModal(service) {
+  currentPayService = service;
+  const fee = (service.price * 0.1).toFixed(2);
+  const total = (service.price * 1.1).toFixed(2);
+
+  document.getElementById('modal-icon').textContent = service.icon;
+  document.getElementById('modal-title').textContent = service.title;
+  document.getElementById('modal-price').textContent = service.price + ' Pi';
+  document.getElementById('fee-service').textContent = service.price + ' Pi';
+  document.getElementById('fee-platform').textContent = fee + ' Pi';
+  document.getElementById('fee-total').textContent = total + ' Pi';
+  document.getElementById('payModal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('payModal').classList.remove('open');
+}
+
+async function confirmPayment() {
+  if (!currentPayService) return;
+  closeModal();
+  document.getElementById('loadingOverlay').style.display = 'flex';
+  document.querySelector('#loadingOverlay p').textContent = 'جاري معالجة الدفع...';
+
+  try {
+    const total = (currentPayService.price * 1.1).toFixed(2);
+
+    const payment = await Pi.createPayment({
+      amount: parseFloat(total),
+      memo: `Pi Service: ${currentPayService.title}`,
+      metadata: { serviceId: currentPayService.id, buyer: currentUser.uid }
+    }, {
+      onReadyForServerApproval: (paymentId) => {
+        console.log('Payment ready for approval:', paymentId);
+        // هنا ترسل paymentId لسيرفرك للموافقة
+      },
+      onReadyForServerCompletion: (paymentId, txid) => {
+        console.log('Payment complete:', paymentId, txid);
+        // هنا تكمل العملية في سيرفرك
+      },
+      onCancel: (paymentId) => {
+        console.log('Payment cancelled:', paymentId);
+        document.getElementById('loadingOverlay').style.display = 'none';
+        showToast('❌ تم إلغاء الدفع', '#ff6b6b');
+      },
+      onError: (error, payment) => {
+        console.error('Payment error:', error);
+        document.getElementById('loadingOverlay').style.display = 'none';
+        showToast('❌ حدث خطأ في الدفع', '#ff6b6b');
+      }
+    });
+
+  } catch (err) {
+    // Demo mode
+    console.warn('Payment demo mode:', err);
+    setTimeout(() => {
+      document.getElementById('loadingOverlay').style.display = 'none';
+      myOrders.unshift({
+        icon: currentPayService.icon,
+        title: currentPayService.title,
+        price: currentPayService.price,
+        status: 'pending',
+        date: 'الآن'
+      });
+      myOrdersCount++;
+      myEarnings += currentPayService.price * 0.1;
+      document.getElementById('myOrders').textContent = myOrdersCount;
+      document.getElementById('myEarnings').textContent = myEarnings.toFixed(1);
+      renderOrders();
+      showToast('✅ تم الطلب بنجاح!');
+    }, 1500);
+  }
+}
+
+// ===== ORDERS =====
+function renderOrders() {
+  const statusLabel = { done:'✅ مكتمل', progress:'🔄 قيد التنفيذ', pending:'⏳ بانتظار البائع' };
+  const statusClass = { done:'badge-done', progress:'badge-progress', pending:'badge-pending' };
+
+  document.getElementById('ordersList').innerHTML = myOrders.map(o => `
+    <div class="order-card">
+      <div class="order-icon">${o.icon}</div>
+      <div class="order-info">
+        <div class="order-title">${o.title}</div>
+        <div class="order-meta">🪙 ${o.price} Pi · ${o.date}</div>
+      </div>
+      <span class="badge ${statusClass[o.status]}">${statusLabel[o.status]}</span>
+    </div>
+  `).join('');
+}
+
+// ===== TOAST =====
+function showToast(msg, color = 'var(--success)') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = color;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ===== LOGOUT =====
+function logout() {
+  currentUser = null;
+  document.getElementById('appScreen').classList.remove('active');
+  document.getElementById('loginScreen').classList.add('active');
+  document.getElementById('loginBtn').disabled = false;
+  document.getElementById('loginBtn').innerHTML = '<span>π</span> تسجيل الدخول بـ Pi';
+}
+
+// Init Pi SDK early
+try {
+  Pi.init({ version: "2.0", sandbox: true });
+} catch(e) {}
+</script>
+</body>
+</html>
